@@ -6,6 +6,7 @@ const JUMP_VELOCITY := 7.0
 
 var mobile_move := Vector2.ZERO
 var is_running := false
+var controls_enabled := true
 
 @onready var visual := $Visual
 
@@ -19,20 +20,25 @@ func set_mobile_move(value: Vector2) -> void:
 func set_running(value: bool) -> void:
 	is_running = value
 
+func set_controls_enabled(value: bool) -> void:
+	controls_enabled = value
+
 func jump() -> void:
-	if is_on_floor():
+	if controls_enabled and is_on_floor():
 		velocity.y = JUMP_VELOCITY
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 20.0 * delta
 
-	var input_dir := Vector2(
-		Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
-		Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
-	)
-	if input_dir.length() < 0.05:
-		input_dir = mobile_move
+	var input_dir := Vector2.ZERO
+	if controls_enabled:
+		input_dir = Vector2(
+			Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
+			Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
+		)
+		if input_dir.length() < 0.05:
+			input_dir = mobile_move
 	input_dir = input_dir.limit_length(1.0)
 
 	var camera := get_viewport().get_camera_3d()
@@ -52,6 +58,15 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, direction.z * speed, 18.0 * delta)
 	move_and_slide()
 
+	var animation_state := "idle"
 	if direction.length() > 0.1:
 		var target_yaw := atan2(direction.x, direction.z)
+		var turn_amount := absf(angle_difference(visual.rotation.y, target_yaw))
 		visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, 10.0 * delta)
+		animation_state = "turn" if turn_amount > 0.70 else "walk"
+		if is_running or Input.is_action_pressed("run"):
+			animation_state = "run"
+	elif not is_on_floor():
+		animation_state = "jump"
+	if visual.has_method("set_motion_state"):
+		visual.call("set_motion_state", animation_state, input_dir.length())

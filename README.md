@@ -5,7 +5,10 @@ Original, offline 3D MVP for Android by SAJID GAME STUDIO.
 ## Included
 
 - Compact SAJID CITY with roads, districts, buildings, street lights, and pedestrians
-- Replaceable SAJID CEO-style primitive character (temporary while reference photo is absent)
+- Original, offline SAJID CEO humanoid assembled from optimized procedural 3D meshes
+- Hierarchical 20-bone humanoid rig, expressive face details, center-parted hair, short beard, and silver watch
+- Procedural idle, walk, run, jump, turn, vehicle-entry, and vehicle-exit motion
+- Three switchable CEO outfits, with the black signature suit as the default
 - Character movement, running, jumping, camera follow, and mobile joystick
 - Enterable and drivable luxury sedan
 - First mission reward loop
@@ -14,14 +17,15 @@ Original, offline 3D MVP for Android by SAJID GAME STUDIO.
 - Headless Godot smoke test
 - GitHub Actions ARM64 debug APK export
 
-## Reference photo
+## Character
 
-Place the user's primary photograph at:
-
-`assets/reference/sajid_ceo_reference.jpg`
-
-The repository currently does not contain this file. The in-game temporary
-character is not a facial reconstruction and must not be described as one.
+SAJID is a fully original character generated in-game from low-poly 3D meshes
+and local PBR materials. The model has no photograph, internet, or external
+asset dependency. Its mesh detail is deliberately limited for mobile rendering;
+it is a custom stylized game character, not a photoreal scan or mocap actor.
+The signature black suit, formal shirt, silver wristwatch, and gold crown
+emblem are the default. Use the HUD's OUTFIT button to cycle through the
+signature suit, black luxury casual, and formal business looks.
 
 ## Run in Godot
 
@@ -30,7 +34,8 @@ character is not a facial reconstruction and must not be described as one.
 ./tools/godot --headless --path . --script res://tests/smoke.gd
 ```
 
-Desktop controls: W/A/S/D move or drive, Shift run, Space jump, E enter/exit.
+Desktop controls: W/A/S/D move or drive, Shift run, Space jump, E enter/exit,
+and the HUD OUTFIT button changes the character's outfit.
 Right mouse drag rotates the camera.
 
 ## Android build

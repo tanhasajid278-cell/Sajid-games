@@ -4,6 +4,7 @@ signal jump_pressed
 signal interact_pressed
 signal save_pressed
 signal run_changed(value: bool)
+signal outfit_pressed
 
 var joystick_base: Control
 var joystick_knob: Control
@@ -67,9 +68,10 @@ func _build() -> void:
 
 	_add_action_button(root, "JUMP", Vector2(1120, 500), Vector2(120, 90), func(): jump_pressed.emit())
 	_add_action_button(root, "ACTION", Vector2(990, 590), Vector2(120, 70), func(): interact_pressed.emit())
-	_add_action_button(root, "RUN", Vector2(990, 500), Vector2(120, 70), func():
-		emit_signal("run_changed", true)
-	)
+	var run_button := _add_action_button(root, "RUN", Vector2(990, 500), Vector2(120, 70), func(): pass)
+	run_button.button_down.connect(func(): run_changed.emit(true))
+	run_button.button_up.connect(func(): run_changed.emit(false))
+	_add_action_button(root, "OUTFIT", Vector2(1150, 84), Vector2(100, 54), func(): outfit_pressed.emit())
 
 	accelerate_button = _add_action_button(root, "GO", Vector2(1120, 500), Vector2(120, 90), func(): pass)
 	brake_button = _add_action_button(root, "BRAKE", Vector2(990, 590), Vector2(120, 70), func(): pass)

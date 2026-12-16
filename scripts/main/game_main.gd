@@ -1,12 +1,14 @@
 extends Node3D
 
 var player: CharacterBody3D
+var character: SajidCEOCharacter
 var vehicle: RigidBody3D
 var camera: Camera3D
 var hud: CanvasLayer
 var menu: CanvasLayer
 var started := false
 var in_vehicle := false
+var vehicle_transition_busy := false
 var camera_yaw := 0.0
 var camera_pitch := -20.0
 var marker: Node3D
@@ -138,7 +140,7 @@ func _create_npc(position: Vector3) -> void:
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "SajidCEO"
-	player.position = GameState.player_position if not GameState.player_position.is_zero_approx() else Vector3(0, 1.2, 18)
+	player.position = GameState.player_position if not GameState.player_position.is_zero_approx() else Vector3(0, 0, 18)
 	player.set_script(load("res://scripts/player/third_person_controller.gd"))
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -147,40 +149,12 @@ func _build_player() -> void:
 	collision.shape = shape
 	collision.position.y = 0.9
 	player.add_child(collision)
-	var visual := Node3D.new()
-	visual.name = "Visual"
-	var suit := MeshInstance3D.new()
-	var suit_mesh := BoxMesh.new()
-	suit_mesh.size = Vector3(0.8, 1.2, 0.38)
-	suit.mesh = suit_mesh
-	suit.position.y = 1.0
-	suit.material_override = _material(Color(0.025, 0.028, 0.035))
-	visual.add_child(suit)
-	var head := MeshInstance3D.new()
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.34
-	head_mesh.height = 0.68
-	head.mesh = head_mesh
-	head.position.y = 2.05
-	head.material_override = _material(Color(0.62, 0.43, 0.31))
-	visual.add_child(head)
-	var hair := MeshInstance3D.new()
-	var hair_mesh := SphereMesh.new()
-	hair_mesh.radius = 0.355
-	hair_mesh.height = 0.22
-	hair.mesh = hair_mesh
-	hair.position = Vector3(0, 2.34, -0.02)
-	hair.material_override = _material(Color(0.018, 0.018, 0.022))
-	visual.add_child(hair)
-	var emblem := MeshInstance3D.new()
-	var emblem_mesh := BoxMesh.new()
-	emblem_mesh.size = Vector3(0.12, 0.12, 0.02)
-	emblem.mesh = emblem_mesh
-	emblem.position = Vector3(0.18, 1.35, -0.201)
-	emblem.material_override = _material(Color(1, 0.72, 0.08), true)
-	visual.add_child(emblem)
-	player.add_child(visual)
+	character = load("res://scenes/player/sajid_ceo_character.tscn").instantiate() as SajidCEOCharacter
+	character.name = "Visual"
+	character.vehicle_transition_finished.connect(_on_vehicle_transition_finished)
+	player.add_child(character)
 	add_child(player)
+	character.set_outfit(GameState.outfit)
 
 func _build_vehicle() -> void:
 	vehicle = RigidBody3D.new()
@@ -240,6 +214,7 @@ func _build_hud() -> void:
 	hud.interact_pressed.connect(_toggle_vehicle)
 	hud.save_pressed.connect(_toggle_pause_menu)
 	hud.run_changed.connect(func(value: bool): player.set_running(value))
+	hud.outfit_pressed.connect(_cycle_outfit)
 	add_child(hud)
 
 func _build_menu() -> void:
@@ -288,14 +263,16 @@ func _build_menu() -> void:
 
 func _start_new() -> void:
 	GameState.reset()
-	player.position = Vector3(0, 1.2, 18)
+	player.position = Vector3(0, 0, 18)
 	vehicle.position = GameState.vehicle_position
+	character.set_outfit(GameState.outfit)
 	_start_game()
 
 func _start_continue() -> void:
 	SaveManager.load_game()
 	player.position = GameState.player_position
 	vehicle.position = GameState.vehicle_position
+	character.set_outfit(GameState.outfit)
 	_start_game()
 
 func _manual_save() -> bool:
@@ -316,18 +293,39 @@ func _toggle_pause_menu() -> void:
 	started = not menu.visible
 
 func _toggle_vehicle() -> void:
+	if vehicle_transition_busy:
+		return
 	if in_vehicle:
+		vehicle_transition_busy = true
+		var exit_position := vehicle.global_position + vehicle.global_transform.basis.x * 2.7
+		exit_position.y = 0.0
+		player.global_position = exit_position
 		player.visible = true
-		player.position = vehicle.position + vehicle.global_transform.basis.x * 3.0
-		vehicle.occupied = false
-		in_vehicle = false
-		hud.set_driving(false)
+		player.set_controls_enabled(false)
+		character.play_vehicle_exit()
 		return
 	if player.global_position.distance_to(vehicle.global_position) < 5.0:
+		vehicle_transition_busy = true
+		player.set_controls_enabled(false)
+		character.play_vehicle_entry()
+
+func _on_vehicle_transition_finished(entering: bool) -> void:
+	if entering:
 		player.visible = false
+		player.set_collision_layer_value(2, false)
 		vehicle.occupied = true
 		in_vehicle = true
 		hud.set_driving(true)
+	else:
+		player.set_collision_layer_value(2, true)
+		player.set_controls_enabled(true)
+		vehicle.occupied = false
+		in_vehicle = false
+		hud.set_driving(false)
+	vehicle_transition_busy = false
+
+func _cycle_outfit() -> void:
+	GameState.outfit = character.cycle_outfit()
 
 func _update_objective() -> void:
 	if GameState.mission_index < GameState.missions.size():
